@@ -20,11 +20,13 @@ button:hover{background:#38383d}
 #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px;max-width:240px}
 .cell{position:relative;aspect-ratio:3/4;background:#eee8dc;border-radius:8px;border:3px solid transparent}
 .cell.gold{background:#f3c35f}
-.cell.on{border-color:#4af;box-shadow:0 0 0 2px #4af8}
+.cell.on{border-color:#7fff00;box-shadow:0 0 0 2px #7fff0099}
+.cell.first{border-width:5px;box-shadow:0 0 0 3px #7fff00,0 0 14px 4px #7fff00cc}
+.cell.first b{background:#7fff00;color:#000;border-radius:4px;padding:0 4px}
 .cell input{width:100%;height:100%;background:transparent;border:0;text-align:center;font-size:19px;font-weight:800;outline:0;color:#1b2440;padding:0}
 .cell.red input{color:#b3221a}
 .cell button{position:absolute;right:3px;bottom:3px;padding:0 4px;font-size:10px;border-radius:6px;background:#0007;color:#fc6;border:0}
-.cell b{position:absolute;left:4px;top:1px;font-size:11px;color:#06c}
+.cell b{position:absolute;left:4px;top:1px;font-size:11px;color:#2a8a00;font-weight:800}
 .row{display:flex;align-items:center;gap:10px;background:#1c1c20;border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .w{font-size:16px;font-weight:700;flex:1}.w small{display:block;font-weight:400;font-size:13px;color:#aaa}
 .s{color:#fc6;font-size:16px;font-weight:700}
@@ -175,7 +177,7 @@ function sync(){
     c.cell.classList.toggle('red',k.suit==='H'||k.suit==='D');
     c.cell.classList.toggle('gold',(k.mult||1)>1);
     c.mb.textContent='×'+(k.mult||1);
-    const j=path.indexOf(i);c.cell.classList.toggle('on',j>=0);c.badge.textContent=j>=0?j+1:'';
+    const j=path.indexOf(i);c.cell.classList.toggle('on',j>=0);c.cell.classList.toggle('first',j===0);c.badge.textContent=j>=0?j+1:'';
   }
 }
 function renderResults(){
