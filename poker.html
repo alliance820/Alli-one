@@ -20,6 +20,7 @@ button:hover{background:#38383d}
 #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px;max-width:240px}
 .cell{position:relative;aspect-ratio:3/4;background:#eee8dc;border-radius:8px;border:3px solid transparent}
 .cell.gold{background:#f3c35f}
+.cell.unsure{outline:2px dashed #ff3cc7;outline-offset:2px}
 .cell.on{border-color:#cc5500;box-shadow:0 0 0 2px #cc550099}
 .cell.first{border-color:#7fff00;border-width:5px;box-shadow:0 0 0 3px #7fff00,0 0 14px 4px #7fff00cc}
 .cell.first b{background:#7fff00;color:#000;border-radius:4px;padding:0 4px}
@@ -54,7 +55,7 @@ label{font-size:13px;color:#bbb}
     <div id="res"></div>
     <details open><summary>Hand values</summary><div id="hv"></div>
       <p>Flush = 700 is from your screenshots. The others are placeholders, so type in the real values.</p></details>
-    <p style="font-size:12px;color:#888">Click a card to fix it (type like 10H, QS, AD). Press the ×2 button on a card to cycle its multiplier 1 / 2 / 4 / 8. Gold cards are detected automatically and start at ×2.</p>
+    <p style="font-size:12px;color:#888">Click a card to fix it (type like 10H, QS, AD). Press the ×2 button on a card to cycle its multiplier 1 / 2 / 4 / 8. Gold cards are detected automatically and start at ×2. When you fix a card it learns that card's look for next time. <button id="pforget" type="button" style="padding:2px 8px;font-size:12px">Forget learned cards</button></p>
   </div>
 </div>
 <script>
@@ -144,6 +145,16 @@ function solveHands(cards,hv,diag){
 }
 
 let rect=LS.get('prect',null),stream=null,lastSig='',best=[],sel=0;
+const PLEARN=LS.get('plearn',{rank:{},suit:{}}),lastRaw=Array(16).fill(null),unsure=Array(16).fill(false);
+for(const g of ['rank','suit'])for(const k in PLEARN[g]||{})(TPL[g][k]=TPL[g][k]||[]).push(...PLEARN[g][k]);
+function learnCard(i,rank,suit){
+  const r=lastRaw[i];if(!r||!r.rb||!r.sb)return false;
+  for(const[g,k,b]of[['rank',rank,r.rb],['suit',suit,r.sb]]){
+    const t=(TPL[g][k]=TPL[g][k]||[]);if(!t.includes(b))t.push(b);
+    const L=((PLEARN[g]=PLEARN[g]||{})[k]=PLEARN[g][k]||[]);if(!L.includes(b))L.push(b);if(L.length>12)L.shift();
+  }
+  LS.set('plearn',PLEARN);unsure[i]=false;lastSig='';return true;
+}
 const hv=Object.assign({},HDEF,LS.get('hv',{}));
 const cards=Array.from({length:16},()=>({rank:'',suit:'',mult:1}));
 const vid=$('#vid'),ov=$('#ov'),setStatus=t=>$('#status').textContent=t;
@@ -163,7 +174,7 @@ for(let i=0;i<16;i++){
   const[inp,mb,badge]=cell.children;
   inp.onchange=()=>{
     const m=inp.value.trim().toUpperCase().match(/^(10|[2-9]|[AJQK])\s*([HDSC♥♦♠♣])$/);
-    if(m){cards[i].rank=m[1];cards[i].suit=BACK[m[2]]||m[2]}else if(!inp.value.trim()){cards[i].rank=cards[i].suit=''}
+    if(m){cards[i].rank=m[1];cards[i].suit=BACK[m[2]]||m[2];if(learnCard(i,cards[i].rank,cards[i].suit))setStatus('Learned this card as '+m[1]+SYM[cards[i].suit]+'.')}else if(!inp.value.trim()){cards[i].rank=cards[i].suit=''}
     recompute();
   };
   mb.onclick=()=>{cards[i].mult={1:2,2:4,4:8,8:1}[cards[i].mult||1];recompute()};
@@ -175,7 +186,7 @@ function sync(){
     const c=cells[i],k=cards[i],txt=k.rank?k.rank+SYM[k.suit]:'';
     if(document.activeElement!==c.inp)c.inp.value=txt;
     c.cell.classList.toggle('red',k.suit==='H'||k.suit==='D');
-    c.cell.classList.toggle('gold',(k.mult||1)>1);
+    c.cell.classList.toggle('gold',(k.mult||1)>1);c.cell.classList.toggle('unsure',!!unsure[i]);
     c.mb.textContent='×'+(k.mult||1);
     const j=path.indexOf(i);c.cell.classList.toggle('on',j>=0);c.cell.classList.toggle('first',j===0);c.badge.textContent=j>=0?j+1:'';
   }
@@ -230,17 +241,19 @@ function scan(){
   cv.width=sw;cv.height=sh;cx.drawImage(vid,sx,sy,sw,sh,0,0,sw,sh);
   const img=cx.getImageData(0,0,sw,sh),rd=[];
   for(let i=0;i<16;i++)rd.push(readCard(img,cardRect({x:0,y:0,w:sw,h:sh},i),TPL));
+  rd.forEach((o,i)=>lastRaw[i]=o);
   const sig=rd.map(o=>o.dist<=30?o.rank+o.suit+(o.gold?'*':''):'?').join(',');
   if(sig===lastSig)return;lastSig=sig;
   let n=0;
   rd.forEach((o,i)=>{
     if(o.dist>30||!o.rank)return;n++;
     const k=cards[i],was=(k.mult||1)>1;
-    cards[i]={rank:o.rank,suit:o.suit,mult:o.gold?(was?k.mult:2):1};
+    cards[i]={rank:o.rank,suit:o.suit,mult:o.gold?(was?k.mult:2):1};unsure[i]=o.dist>20;
   });
-  setStatus(n+' of 16 cards read'+(n<16?' (cards under pop-ups are skipped until they clear)':''));
+  setStatus(n+' of 16 cards read'+(n<16?' (cards under pop-ups are skipped until they clear)':'')+(unsure.some(Boolean)?'. Pink dashed cards are uncertain: click one and type the right card to teach it.':''));
   recompute();
 }
+$('#pforget').onclick=()=>{LS.set('plearn',{rank:{},suit:{}});location.reload()};
 setInterval(()=>{if($('#auto').checked)scan()},500);
 recompute();
 </script>
