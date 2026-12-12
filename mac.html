@@ -7,9 +7,9 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:#111;color:#eee;font:15px -apple-system,system-ui,sans-serif}
-.wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;max-width:1200px;margin:auto}
-@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+body{margin:0;padding:10px;background:#111;color:#eee;font:14px -apple-system,system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:12px;max-width:1200px;margin:auto}
+@media(max-width:520px){.wrap{grid-template-columns:1fr}}
 button,select,input[type=number]{background:#2a2a2e;color:#eee;border:1px solid #444;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
 button:hover{background:#38383d}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -17,14 +17,15 @@ button:hover{background:#38383d}
 #vid{display:block;width:100%;height:auto}
 #ov{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 #status{color:#9ab;font-size:13px;margin:8px 0}
-#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+#gw{max-width:250px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
 .cell{position:relative;aspect-ratio:1;background:#222;border-radius:8px;border:2px solid transparent}
 .cell.on{border-color:#4af;background:#1d2b38}
-.cell input{width:100%;height:100%;background:transparent;border:0;color:#fff;text-align:center;font-size:34px;font-weight:700;text-transform:uppercase;outline:0}
+.cell input{width:100%;height:100%;background:transparent;border:0;color:#fff;text-align:center;font-size:22px;font-weight:700;text-transform:uppercase;outline:0}
 .cell button{position:absolute;right:3px;bottom:3px;padding:1px 5px;font-size:10px;border-radius:6px;color:#fc6;border:0;background:#0006}
 .cell b{position:absolute;left:6px;top:3px;font-size:12px;color:#4af}
 .row{display:flex;align-items:center;gap:10px;background:#1c1c20;border-radius:10px;padding:10px 12px;margin-bottom:8px}
-.w{font-size:38px;font-weight:700;letter-spacing:1px;flex:1}
+.w{font-size:26px;font-weight:700;letter-spacing:1px;flex:1}
 .s{color:#fc6}
 details{margin-top:12px;font-size:13px;color:#aaa}
 details button{margin:3px;padding:3px 8px;font-size:12px}
@@ -71,7 +72,7 @@ label{font-size:13px;color:#bbb}
 <script>
 const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const URLS=['https://raw.githubusercontent.com/jesstess/Scrabble/master/sowpods.txt','https://raw.githubusercontent.com/dwyl/english-words/master/words_alpha.txt'];
+const URLS=['words.txt','https://raw.githubusercontent.com/jesstess/Scrabble/master/sowpods.txt','https://raw.githubusercontent.com/dwyl/english-words/master/words_alpha.txt'];
 let rejected=new Set(LS.get('rejected',[]));
 let rect=LS.get('rect2',null);
 let words=[],worker=null,stream=null,best=[],sel=0,prevSig=null,busy=false;
@@ -148,13 +149,16 @@ const LEARN=LS.get('learn',{}),unsure=Array(16).fill(false);
 for(const k in LEARN)(TPL[k]=TPL[k]||[]).push(...LEARN[k]);
 
 /* ---------- word list ---------- */
-function setWords(t){
-  words=t.split(/\r?\n/).map(w=>w.trim().toUpperCase()).filter(w=>w.length>=2&&w.length<=16&&/^[A-Z]+$/.test(w));
-  words.sort();setStatus(words.length+' words loaded');recompute();
+function setWords(t,src){
+  const raw=t.split(/\r?\n/).map(w=>w.trim());
+  let keep=raw.filter(w=>/^[a-z]+$/.test(w));
+  if(keep.length<1000)keep=raw.filter(w=>/^[A-Za-z]+$/.test(w));
+  words=[...new Set(keep.map(w=>w.toUpperCase()).filter(w=>w.length>=2&&w.length<=16))].sort();
+  setStatus(words.length+' words loaded'+(src?' from '+src:''));recompute();
 }
 async function loadWords(){
   setStatus('Loading word list…');
-  for(const u of URLS){try{const r=await fetch(u);if(!r.ok)continue;setWords(await r.text());return}catch(e){}}
+  for(const u of URLS){try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)continue;const t=await r.text();if(t.length<1000||/<html/i.test(t.slice(0,500)))continue;setWords(t,u==='words.txt'?'your words.txt':'the backup list (no words.txt found)');return}catch(e){}}
   setStatus('Word list failed to load. Use the "Word list" section to load a file.');
 }
 $('#wl').onchange=async e=>{const f=e.target.files[0];if(f)setWords(await f.text())};
@@ -233,10 +237,10 @@ function drawArrows(){
   const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight/2]});
   let h='<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4af"/></marker></defs>';
   for(let k=0;k<C.length-1;k++){
-    const a=C[k],b=C[k+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,cut=Math.min(24,L/3);
-    h+='<line x1="'+(a[0]+ux*cut)+'" y1="'+(a[1]+uy*cut)+'" x2="'+(b[0]-ux*cut)+'" y2="'+(b[1]-uy*cut)+'" stroke="#4af" stroke-width="5" stroke-linecap="round" opacity=".85" marker-end="url(#ah)"/>';
+    const a=C[k],b=C[k+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,cut=Math.min(15,L/3);
+    h+='<line x1="'+(a[0]+ux*cut)+'" y1="'+(a[1]+uy*cut)+'" x2="'+(b[0]-ux*cut)+'" y2="'+(b[1]-uy*cut)+'" stroke="#4af" stroke-width="4" stroke-linecap="round" opacity=".85" marker-end="url(#ah)"/>';
   }
-  if(p.length){const e=cells[p[0]].cell;h+='<circle cx="'+(e.offsetLeft+12)+'" cy="'+(e.offsetTop+12)+'" r="7" fill="#4af"/>'}
+  if(p.length){const e=cells[p[0]].cell;h+='<circle cx="'+(e.offsetLeft+8)+'" cy="'+(e.offsetTop+8)+'" r="5" fill="#4af"/>'}
   sv.innerHTML=h;
 }
 function renderResults(){
