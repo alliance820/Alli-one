@@ -31,7 +31,8 @@ details{margin-top:12px;font-size:13px;color:#aaa}
 details button{margin:3px;padding:3px 8px;font-size:12px}
 label{font-size:13px;color:#bbb}
 .cell button{display:none}
-#grid .cell.unsure{outline:3px solid #f90}
+#grid .cell.unsure{outline:2px dashed #ff3cc7;outline-offset:2px}
+#grid .cell.first{border:3px solid #7fff00;box-shadow:0 0 12px 3px #7fff00aa;background:#24361a}
 #lm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px}
 #lm label{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px;color:#eee}
 #lm input{width:64px;min-width:0;padding:4px 6px}
@@ -226,7 +227,7 @@ for(let i=0;i<16;i++){
 function sync(){
   for(let i=0;i<16;i++){
     const c=cells[i];if(c.inp.value!==grid[i])c.inp.value=grid[i];
-    c.dot.textContent='●'.repeat(dots[i]);c.cell.classList.remove('on');c.badge.textContent='';c.cell.classList.toggle('unsure',!!unsure[i]);
+    c.dot.textContent='●'.repeat(dots[i]);c.cell.classList.remove('on');c.badge.textContent='';c.cell.classList.toggle('unsure',!!unsure[i]);c.cell.classList.toggle('first',!!best[0]&&best[0].path[0]===i);
   }
   drawArrows();
 }
@@ -235,12 +236,11 @@ function drawArrows(){
   sv.setAttribute('width',g.offsetWidth);sv.setAttribute('height',g.offsetHeight);
   const p=best[0]?best[0].path:[];
   const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight/2]});
-  let h='<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4af"/></marker></defs>';
+  let h='<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#cc5500"/></marker></defs>';
   for(let k=0;k<C.length-1;k++){
     const a=C[k],b=C[k+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,cut=Math.min(15,L/3);
-    h+='<line x1="'+(a[0]+ux*cut)+'" y1="'+(a[1]+uy*cut)+'" x2="'+(b[0]-ux*cut)+'" y2="'+(b[1]-uy*cut)+'" stroke="#4af" stroke-width="4" stroke-linecap="round" opacity=".85" marker-end="url(#ah)"/>';
+    h+='<line x1="'+(a[0]+ux*cut)+'" y1="'+(a[1]+uy*cut)+'" x2="'+(b[0]-ux*cut)+'" y2="'+(b[1]-uy*cut)+'" stroke="#cc5500" stroke-width="4" stroke-linecap="round" opacity=".95" marker-end="url(#ah)"/>';
   }
-  if(p.length){const e=cells[p[0]].cell;h+='<circle cx="'+(e.offsetLeft+8)+'" cy="'+(e.offsetTop+8)+'" r="5" fill="#4af"/>'}
   sv.innerHTML=h;
 }
 function renderResults(){
