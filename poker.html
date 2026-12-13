@@ -244,8 +244,9 @@ function scan(force){
   rd.forEach((o,i)=>lastRaw[i]=o);
   const sig=rd.map(o=>o.dist<=30?o.rank+o.suit+(o.gold?'*':''):'?').join(',');
   if(sig!==pend){pend=sig;pendN=1}else pendN++;
-  const need=sig.includes('?')?8:3;
-  if(!force&&pendN<need)return;
+  const sure=rd.every(o=>o.rank&&o.dist<=20);
+  const need=sure?4:12;
+  if(!force&&pendN<need){if(pendN===1)setStatus('Board changing… waiting for it to settle');return}
   if(sig===lastSig)return;lastSig=sig;
   let n=0;
   rd.forEach((o,i)=>{
