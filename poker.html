@@ -219,7 +219,7 @@ ov.onpointermove=e=>{if(!drag)return;const p=pos(e);rect={x:Math.min(drag.x,p.x)
 ov.onpointerup=()=>{
   if(!drag)return;drag=null;
   if(rect&&(rect.w<.05||rect.h<.05))rect=LS.get('prect',null);else LS.set('prect',rect);
-  lastSig='';drawOv();scan();
+  lastSig='';drawOv();scan(true);
 };
 $('#start').onclick=async()=>{
   try{
@@ -229,11 +229,12 @@ $('#start').onclick=async()=>{
     setStatus(rect?'Capturing. Redraw the box if the window moved.':'Capturing. Drag a box around the 16 cards.');drawOv();
   }catch(e){setStatus('Capture failed: '+e.message)}
 };
-$('#scanBtn').onclick=()=>{lastSig='';scan()};
+$('#scanBtn').onclick=()=>{lastSig='';scan(true)};
 
 /* reading */
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
-function scan(){
+let pend='',pendN=0;
+function scan(force){
   if(!stream||!rect||!vid.videoWidth)return;
   const sx=Math.round(rect.x*vid.videoWidth),sy=Math.round(rect.y*vid.videoHeight),sw=Math.round(rect.w*vid.videoWidth),sh=Math.round(rect.h*vid.videoHeight);
   if(sw<80||sh<80)return;
@@ -242,6 +243,9 @@ function scan(){
   for(let i=0;i<16;i++)rd.push(readCard(img,cardRect({x:0,y:0,w:sw,h:sh},i),TPL));
   rd.forEach((o,i)=>lastRaw[i]=o);
   const sig=rd.map(o=>o.dist<=30?o.rank+o.suit+(o.gold?'*':''):'?').join(',');
+  if(sig!==pend){pend=sig;pendN=1}else pendN++;
+  const need=sig.includes('?')?8:3;
+  if(!force&&pendN<need)return;
   if(sig===lastSig)return;lastSig=sig;
   let n=0;
   rd.forEach((o,i)=>{
@@ -253,7 +257,7 @@ function scan(){
   recompute();
 }
 $('#pforget').onclick=()=>{LS.set('plearn',{rank:{},suit:{}});location.reload()};
-setInterval(()=>{if($('#auto').checked)scan()},500);
+setInterval(()=>{if($('#auto').checked)scan()},200);
 recompute();
 </script>
 </body>
