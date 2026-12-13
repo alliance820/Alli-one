@@ -21,8 +21,8 @@ button:hover{background:#38383d}
 .cell{position:relative;aspect-ratio:3/4;background:#eee8dc;border-radius:8px;border:3px solid transparent}
 .cell.gold{background:#f3c35f}
 .cell.unsure{outline:2px dashed #ff3cc7;outline-offset:2px}
-.cell.on{border-color:#7fff00}
-.cell.first{border-width:5px;box-shadow:0 0 0 3px #7fff00,0 0 14px 4px #7fff00cc}
+.cell.on{border-color:#4cbf1a}
+.cell.first{border-width:5px;box-shadow:0 0 0 3px #4cbf1a,0 0 14px 4px #4cbf1acc}
 .cell input{width:100%;height:100%;background:transparent;border:0;text-align:center;font-size:19px;font-weight:800;outline:0;color:#1b2440;padding:0}
 .cell.red input{color:#b3221a}
 .cell button{position:absolute;right:3px;bottom:3px;padding:0 4px;font-size:10px;border-radius:6px;background:#0007;color:#fc6;border:0}
@@ -227,13 +227,15 @@ function drawArrows(){
   const g=$('#gw'),sv=$('#arr');if(!g||!sv)return;
   sv.setAttribute('width',g.offsetWidth);sv.setAttribute('height',g.offsetHeight);
   const p=best[sel]?best[sel].path:[];
-  const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight/2]});
-  let h='<defs><marker id="ahb" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0L10,5L0,10z" fill="#000"/></marker><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7fff00"/></marker></defs>';
-  for(let k=0;k<C.length-1;k++){
-    const a=C[k],b=C[k+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,cut=Math.min(14,L/4);
-    const xy='x1="'+(a[0]+ux*cut)+'" y1="'+(a[1]+uy*cut)+'" x2="'+(b[0]-ux*cut*1.6)+'" y2="'+(b[1]-uy*cut*1.6)+'"';
-    h+='<line '+xy+' stroke="#000" stroke-width="9" stroke-linecap="round" marker-end="url(#ahb)"/>';
-    h+='<line '+xy+' stroke="#7fff00" stroke-width="5" stroke-linecap="round" marker-end="url(#ah)"/>';
+  const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth*0.24,e.offsetTop+e.offsetHeight*0.76]});
+  let h='<defs><marker id="ahb" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0L10,5L0,10z" fill="#000"/></marker><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L10,5L0,10z" fill="#4cbf1a"/></marker></defs>';
+  if(C.length>1){
+    const P=C.map(q=>[...q]),n=P.length-1,dx=P[n][0]-P[n-1][0],dy=P[n][1]-P[n-1][1],L=Math.hypot(dx,dy)||1,cut=Math.min(20,L/3);
+    P[n]=[P[n][0]-dx/L*cut,P[n][1]-dy/L*cut];
+    const d='M'+P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' L');
+    h+='<path d="'+d+'" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ahb)"/>';
+    h+='<path d="'+d+'" fill="none" stroke="#4cbf1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>';
+    h+='<circle cx="'+C[0][0]+'" cy="'+C[0][1]+'" r="6" fill="#4cbf1a" stroke="#000" stroke-width="2"/>';
   }
   sv.innerHTML=h;
 }
