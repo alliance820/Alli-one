@@ -231,8 +231,6 @@ function drawArrows(){
   if(C.length>1){
     const P=C.map(q=>[...q]),n=P.length-1,dx=P[n][0]-P[n-1][0],dy=P[n][1]-P[n-1][1],L=Math.hypot(dx,dy)||1,cut=Math.min(20,L/3);
     const d='M'+P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' L');
-    h+='<path d="'+d+'" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
-    h+='<path d="'+d+'" fill="none" stroke="#4cbf1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
     h+='<circle cx="'+C[0][0]+'" cy="'+C[0][1]+'" r="7.5" fill="#4cbf1a" stroke="#000" stroke-width="2"/>';
   }
   sv.innerHTML=h;
