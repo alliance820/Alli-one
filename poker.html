@@ -227,7 +227,7 @@ function drawArrows(){
   const g=$('#gw'),sv=$('#arr');if(!g||!sv)return;
   sv.setAttribute('width',g.offsetWidth);sv.setAttribute('height',g.offsetHeight);
   const p=best[sel]?best[sel].path:[];
-  const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth*0.24,e.offsetTop+e.offsetHeight*0.76]});
+  const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight/2]});
   let h='<defs><marker id="ahb" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0L10,5L0,10z" fill="#000"/></marker><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L10,5L0,10z" fill="#4cbf1a"/></marker></defs>';
   if(C.length>1){
     const P=C.map(q=>[...q]),n=P.length-1,dx=P[n][0]-P[n-1][0],dy=P[n][1]-P[n-1][1],L=Math.hypot(dx,dy)||1,cut=Math.min(20,L/3);
