@@ -21,7 +21,8 @@ button:hover{background:#38383d}
 .cell{position:relative;aspect-ratio:3/4;background:#eee8dc;border-radius:8px;border:3px solid transparent}
 .cell.gold{background:#f3c35f}
 .cell.unsure{outline:2px dashed #ff3cc7;outline-offset:2px}
-.cell.on{border-color:#7fff00;border-width:5px;box-shadow:0 0 0 3px #7fff00,0 0 14px 4px #7fff00cc}
+.cell.on{border-color:#7fff00}
+.cell.first{border-width:5px;box-shadow:0 0 0 3px #7fff00,0 0 14px 4px #7fff00cc}
 .cell input{width:100%;height:100%;background:transparent;border:0;text-align:center;font-size:19px;font-weight:800;outline:0;color:#1b2440;padding:0}
 .cell.red input{color:#b3221a}
 .cell button{position:absolute;right:3px;bottom:3px;padding:0 4px;font-size:10px;border-radius:6px;background:#0007;color:#fc6;border:0}
@@ -49,7 +50,7 @@ label{font-size:13px;color:#bbb}
     <div id="status">Click Start capture and pick the iPhone Mirroring window. Then drag a box from the top-left corner of the first card to the bottom-right corner of the last card.</div>
   </div>
   <div>
-    <div id="grid"></div>
+    <div id="gw" style="position:relative;max-width:268px"><div id="grid"></div><svg id="arr" style="position:absolute;left:0;top:0;pointer-events:none;overflow:visible"></svg></div>
     <div id="res"></div>
     <details open><summary>Hand values</summary><div id="hv"></div>
       <p>Flush = 700 is from your screenshots. The others are placeholders, so type in the real values.</p></details>
@@ -220,6 +221,21 @@ function sync(){
     c.mb.textContent='×'+(k.mult||1);
     const j=path.indexOf(i);c.cell.classList.toggle('on',j>=0);c.cell.classList.toggle('first',j===0);c.badge.textContent='';
   }
+  drawArrows();
+}
+function drawArrows(){
+  const g=$('#gw'),sv=$('#arr');if(!g||!sv)return;
+  sv.setAttribute('width',g.offsetWidth);sv.setAttribute('height',g.offsetHeight);
+  const p=best[sel]?best[sel].path:[];
+  const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight/2]});
+  let h='<defs><marker id="ahb" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0L10,5L0,10z" fill="#000"/></marker><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7fff00"/></marker></defs>';
+  for(let k=0;k<C.length-1;k++){
+    const a=C[k],b=C[k+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,cut=Math.min(14,L/4);
+    const xy='x1="'+(a[0]+ux*cut)+'" y1="'+(a[1]+uy*cut)+'" x2="'+(b[0]-ux*cut*1.6)+'" y2="'+(b[1]-uy*cut*1.6)+'"';
+    h+='<line '+xy+' stroke="#000" stroke-width="9" stroke-linecap="round" marker-end="url(#ahb)"/>';
+    h+='<line '+xy+' stroke="#7fff00" stroke-width="5" stroke-linecap="round" marker-end="url(#ah)"/>';
+  }
+  sv.innerHTML=h;
 }
 function renderResults(){
   const r=$('#res');r.innerHTML='';
@@ -290,6 +306,7 @@ function scan(force){
 }
 $('#pforget').onclick=()=>{LS.set('plearn2',{rank:{},suit:{}});location.reload()};
 setInterval(()=>{if($('#auto').checked)scan()},150);
+new ResizeObserver(drawArrows).observe($('#gw'));
 recompute();
 </script>
 </body>
