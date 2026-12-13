@@ -21,7 +21,7 @@ button:hover{background:#38383d}
 .cell{position:relative;aspect-ratio:3/4;background:#c4beb2;border-radius:8px;border:3px solid transparent}
 .cell.gold{background:#f3c35f}
 .cell.unsure{outline:2px dashed #ff3cc7;outline-offset:2px}
-.cell.on,.cell.first{border-color:#4cbf1a;border-width:5px;box-shadow:0 0 0 3px #4cbf1a,0 0 14px 4px #4cbf1acc}
+.cell.on,.cell.first{border-color:#22a35a;border-width:5px;box-shadow:0 0 0 2px #22a35a,0 0 6px 1px #22a35a88}
 .cell input{width:100%;height:100%;background:transparent;border:0;text-align:center;font-size:19px;font-weight:800;outline:0;color:#1b2440;padding:0}
 .cell.red input{color:#b3221a}
 .cell button{position:absolute;right:3px;bottom:3px;padding:0 4px;font-size:10px;border-radius:6px;background:#0007;color:#fc6;border:0}
@@ -227,11 +227,11 @@ function drawArrows(){
   sv.setAttribute('width',g.offsetWidth);sv.setAttribute('height',g.offsetHeight);
   const p=best[sel]?best[sel].path:[];
   const C=p.map(i=>{const e=cells[i].cell;return[e.offsetLeft+e.offsetWidth/2,e.offsetTop+e.offsetHeight/2]});
-  let h='<defs><marker id="ahb" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0L10,5L0,10z" fill="#000"/></marker><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L10,5L0,10z" fill="#4cbf1a"/></marker></defs>';
+  let h='<defs><marker id="ahb" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0,0L10,5L0,10z" fill="#000"/></marker><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0L10,5L0,10z" fill="#22a35a"/></marker></defs>';
   if(C.length>1){
     const P=C.map(q=>[...q]),n=P.length-1,dx=P[n][0]-P[n-1][0],dy=P[n][1]-P[n-1][1],L=Math.hypot(dx,dy)||1,cut=Math.min(20,L/3);
     const d='M'+P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' L');
-    h+='<circle cx="'+C[0][0]+'" cy="'+C[0][1]+'" r="7.5" fill="#4cbf1a" stroke="#000" stroke-width="2"/>';
+    h+='<circle cx="'+C[0][0]+'" cy="'+C[0][1]+'" r="7.5" fill="#22a35a" stroke="#000" stroke-width="2"/>';
   }
   sv.innerHTML=h;
 }
