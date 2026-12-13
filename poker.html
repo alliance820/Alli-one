@@ -249,7 +249,24 @@ function renderResults(){
   });
   if(!best.length)r.textContent=cards.some(c=>c.rank)?'No scoring hand found':'Waiting for a board…';
 }
-function recompute(){best=solveHands(cards,hv,$('#diag').checked);sel=0;renderResults();sync()}
+function nicePath(p){
+  const nb=nbrs($('#diag').checked),cur=[],used=new Set();let best=null,bk=null;
+  const dir=(a,b)=>[(b>>2)-(a>>2),(b&3)-(a&3)];
+  (function go(){
+    if(cur.length===p.length){
+      let turns=0,len=0,diag=0;
+      for(let k=1;k<cur.length;k++){const d=dir(cur[k-1],cur[k]);if(d[0]&&d[1]){diag++;len+=1.414}else len+=1;
+        if(k>1){const e=dir(cur[k-2],cur[k-1]);if(e[0]!==d[0]||e[1]!==d[1])turns++}}
+      const key=turns*100+len*10+diag;
+      if(bk===null||key<bk){bk=key;best=[...cur]}
+      return;
+    }
+    for(const x of p){if(used.has(x))continue;if(cur.length&&!nb[cur[cur.length-1]].includes(x))continue;
+      used.add(x);cur.push(x);go();cur.pop();used.delete(x)}
+  })();
+  return best||p;
+}
+function recompute(){best=solveHands(cards,hv,$('#diag').checked);best.forEach(x=>x.path=nicePath(x.path));sel=0;renderResults();sync()}
 $('#diag').onchange=recompute;
 
 /* capture + board box */
