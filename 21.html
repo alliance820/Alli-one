@@ -252,12 +252,20 @@ function advise(){
     return{i,kind:'keep',r,o,hit,score:o*1000+safe};
   });
   const safe=opts.filter(o=>o.kind==='keep');
-  if(safe.length>1&&!opts.some(o=>o.kind==='21'||o.kind==='five')){
-    // identical columns give identical results: test one, prefer the leftmost
-    const same=(a,b)=>a&&b&&a.t===b.t&&a.a===b.a&&a.n===b.n&&a.s7===b.s7;
-    const reps=safe.filter(o=>!safe.some(q=>q.i<o.i&&same(S[q.i],S[o.i])));
-    const r=lookahead(S.map(c=>c||newCol()),v,cnt,2,reps.map(o=>o.i),220);
-    safe.forEach(o=>{const k=reps.findIndex(q=>same(S[q.i],S[o.i]));o.ev=r.ev[k];o.score=1e6+r.ev[k]*1000-o.i*0.01})}
+  if(safe.length&&!opts.some(o=>o.kind==='21'||o.kind==='five')){
+    // odds of each column: how many of the card(s) that would make it 21 are left.
+    // a column that can't reach 21 in one card counts as average (cards left / 13).
+    let left=0;for(let w=1;w<=10;w++)left+=cnt[w];const avg=left/13;
+    const worth=c=>{if(!c||!c.n)return avg;const n=needs(c,cnt);return n.length?n.reduce((t,x)=>t+x.left,0):avg};
+    safe.forEach(o=>{o.gain=worth(o.r.col)-worth(S[o.i]);o.score=1e6+o.gain*100-o.i*0.01});
+    // near-ties (within half a card): let the play-outs decide
+    const top=[...safe].sort((a,b)=>b.score-a.score),tied=top.filter(o=>top[0].gain-o.gain<0.5);
+    if(tied.length>1){
+      const same=(a,b)=>a&&b&&a.t===b.t&&a.a===b.a&&a.n===b.n&&a.s7===b.s7;
+      const reps=tied.filter(o=>!tied.some(q=>q.i<o.i&&same(S[q.i],S[o.i])));
+      if(reps.length>1){const r=lookahead(S.map(c=>c||newCol()),v,cnt,2,reps.map(o=>o.i),200);
+        tied.forEach(o=>{const k=reps.findIndex(q=>same(S[q.i],S[o.i]));o.tie=true;o.score=1e6+top[0].gain*100+r.ev[k]*10-o.i*0.01})}}
+  }
   const sorted=[...opts].sort((a,b)=>b.score-a.score);let pick=sorted[0];
   let stay=-1;
   if(pick.kind==='bust'){let bj=-1,bo=1e9;S.forEach((c,j)=>{if(c&&c.n){const o=outs(c,cnt);if(o<bo){bo=o;bj=j}}});stay=bj}
@@ -273,9 +281,12 @@ function render(){
   else{const p=adv.pick,i=p.i+1;
     if(p.kind==='21')say.innerHTML='Column '+i+' makes 21'+(p.r.bonus?' ('+p.r.bonus+')':'')+'<small>Play it there.</small>';
     else if(p.kind==='five')say.innerHTML='Column '+i+': 5-card clear<small>Safe 5th card, no bust.</small>';
-    else if(p.kind==='keep'){const alt=adv.opts.filter(o=>o.kind==='keep'&&o.i!==p.i&&!(o.ev!=null&&o.ev===p.ev)).sort((a,b)=>b.score-a.score)[0];let why='';
-      if(alt){const only=(A,B)=>[...A.hit].filter(w=>!B.hit.has(w));const a=only(p,alt),b=only(alt,p),sum=L=>L.reduce((t,w)=>t+adv.cnt[w],0),nm=L=>L.length?L.map(VN).join(', '):'nothing';
-        why=(p.ev!=null?'Best odds for the rest of the deck: about '+p.ev.toFixed(1)+' more 21s vs '+alt.ev.toFixed(1)+' if you play column '+(alt.i+1)+'.':'Leaves '+sum(a)+' card'+(sum(a)===1?'':'s')+' that make 21 ('+nm(a)+') vs '+sum(b)+' ('+nm(b)+') if you play column '+(alt.i+1)+'.')}
+    else if(p.kind==='keep'){const alt=adv.opts.filter(o=>o.kind==='keep'&&o.i!==p.i).sort((a,b)=>b.score-a.score)[0];
+      const nd=c=>{const n=needs(c,adv.cnt);return n.length?' needing '+n.map(x=>VN(x.v)+' ('+x.left+' left)').join(' or '):''};
+      const desc=o=>{const b=adv.S[o.i],a=o.r.col,nb=b&&b.n?nd(b):'',na=nd(a);
+        return (nb?shown(b)+nb+' → ':'')+shown(a)+(na||', no single card makes 21 yet')};
+      let why='Column '+i+': '+desc(p)+'.';
+      if(alt)why+=(p.tie?' Close call with':' Better odds than')+' column '+(alt.i+1)+': '+desc(alt)+'.';
       say.innerHTML='Play on column '+i+'<small>'+why+'</small>'}
     else if(adv.stay>=0)say.innerHTML='Every spot busts: STAY column '+(adv.stay+1)+'<small>Then play the card there.</small>';
     else say.innerHTML='Every spot busts<small>No stays left. Column '+i+' loses the least.</small>';}
