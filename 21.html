@@ -31,6 +31,7 @@ button:hover{background:#38383d}
 .res{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .res div{font-size:12px;line-height:1.3;text-align:center;color:#ccc;background:#1c1c20;border-radius:7px;padding:5px 3px}
 .res div b{display:block;font-size:15px;color:#fff}
+.res div .now{display:block;margin-top:4px;padding-top:4px;border-top:1px solid #333;color:#888;font-size:11px}
 .res div.go b{color:var(--hi)}.res div.bad b{color:#ff6b6b}.res div.win b{color:#e0b100}
 #deck{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-bottom:8px}
 #deck div{background:#1c1c20;border-radius:5px;text-align:center;padding:3px 0;font-size:12px}
@@ -163,6 +164,7 @@ function readStack(img,i,T){
 /* ---------- rules ---------- */
 function newCol(){return{t:0,a:false,n:0,s7:false}}
 function best(c){return c.t+(c.a&&c.t+10<=21?10:0)}
+function shown(c){return c.a&&c.t+10<21?c.t+'/'+(c.t+10):String(best(c))}
 function place(c,v){
   const t=c.t+v,a=c.a||v===1,n=c.n+1,s7=(c.n===0?v===7:c.s7&&v===7);
   if(t>21)return{kind:'bust'};
@@ -192,9 +194,9 @@ function advise(){
     if(r.kind==='five')return{i,kind:'five',r,score:5e8};
     if(r.kind==='bust')return{i,kind:'bust',r,score:-1e8};
     const after=S.map((x,j)=>j===i?r.col:x);
-    let o=0;for(let w=1;w<=10;w++){if(cnt[w]&&after.some(x=>x&&x.n&&place(x,w).kind==='21'))o+=cnt[w]}
+    let o=0;const hit=new Set();for(let w=1;w<=10;w++){if(after.some(x=>x&&x.n&&place(x,w).kind==='21')){hit.add(w);o+=cnt[w]}}
     let safe=0;for(let w=1;w<=10;w++){if(!cnt[w])continue;if(after.some(x=>x&&place(x,w).kind!=='bust'))safe+=cnt[w]}
-    return{i,kind:'keep',r,o,score:o*1000+safe};
+    return{i,kind:'keep',r,o,hit,score:o*1000+safe};
   });
   const sorted=[...opts].sort((a,b)=>b.score-a.score);let pick=sorted[0];
   let stay=-1;
@@ -210,13 +212,16 @@ function render(){
   else{const p=adv.pick,i=p.i+1;
     if(p.kind==='21')say.innerHTML='Column '+i+' makes 21'+(p.r.bonus?' ('+p.r.bonus+')':'')+'<small>Play it there.</small>';
     else if(p.kind==='five')say.innerHTML='Column '+i+': 5-card clear<small>Safe 5th card, no bust.</small>';
-    else if(p.kind==='keep')say.innerHTML='Play on column '+i+'<small>Then '+p.o+' card'+(p.o===1?'':'s')+' left in the deck would make a 21 somewhere.</small>';
+    else if(p.kind==='keep'){const alt=adv.opts.filter(o=>o.kind==='keep'&&o.i!==p.i).sort((a,b)=>b.score-a.score)[0];let why='';
+      if(alt){const only=(A,B)=>[...A.hit].filter(w=>!B.hit.has(w));const a=only(p,alt),b=only(alt,p),sum=L=>L.reduce((t,w)=>t+adv.cnt[w],0),nm=L=>L.length?L.map(VN).join(', '):'nothing';
+        why='Leaves '+sum(a)+' card'+(sum(a)===1?'':'s')+' that make 21 ('+nm(a)+') vs '+sum(b)+' ('+nm(b)+') if you play column '+(alt.i+1)+'.'}
+      say.innerHTML='Play on column '+i+'<small>'+why+'</small>'}
     else if(adv.stay>=0)say.innerHTML='Every spot busts: STAY column '+(adv.stay+1)+'<small>Then play the card there.</small>';
     else say.innerHTML='Every spot busts<small>No stays left. Column '+i+' loses the least.</small>';}
   const box=$('#cols');box.innerHTML='';
   board.forEach((list,i)=>{const d=document.createElement('div');d.className='col';const c=colState(list);
     if(adv){if(adv.stay===i)d.classList.add('stay');else if(adv.stay<0&&adv.pick.i===i)d.classList.add('go')}
-    let h='<div class="tot">'+(c?(c.n?best(c):0):'?')+'</div>';
+    let h='<div class="tot">'+(c?(c.n?shown(c):0):'?')+'</div>';
     for(const k of list){if(k==='?'){h+='<div class="c">?</div>';continue}const r=k.slice(0,-1),s=k.slice(-1);h+='<div class="c'+((s==='H'||s==='D')?' red':'')+'">'+r+SYM[s]+'</div>'}
     d.innerHTML=h;box.append(d)});
   const res=$('#res');res.innerHTML='';
@@ -226,7 +231,8 @@ function render(){
       else if(p.kind==='five'){e.className='win';e.innerHTML='<b>→ 5 cards</b>clears'}
       else if(p.kind==='bust'){e.className='bad';e.innerHTML='<b>BUST</b>'}
       else if(p.kind==='unknown'){e.innerHTML='<b>?</b>can’t read'}
-      else{const n=needs(p.r.col,adv.cnt);e.innerHTML='<b>→ '+best(p.r.col)+'</b>'+(n.length?'needs '+n.map(x=>VN(x.v)+' ('+x.left+' left)').join(', '):'no single card makes 21')}
+      else{const n=needs(p.r.col,adv.cnt);e.innerHTML='<b>→ '+shown(p.r.col)+'</b>'+(n.length?'needs '+n.map(x=>VN(x.v)+' ('+x.left+' left)').join(', '):'no single card makes 21')}
+      const c0=adv.S[i];if(c0&&c0.n){const n0=needs(c0,adv.cnt);e.innerHTML+='<span class="now">now needs '+(n0.length?n0.map(x=>VN(x.v)+' ('+x.left+')').join(', '):'2+ cards')+'</span>'}
       if(adv.stay<0&&adv.pick.i===i)e.classList.add('go')}
     res.append(e)}
   const dk=$('#deck');dk.innerHTML='';const sr={};for(const k of seen){const r=k.slice(0,-1);sr[r]=(sr[r]||0)+1}
