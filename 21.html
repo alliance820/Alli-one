@@ -8,9 +8,9 @@
 :root{color-scheme:dark;--hi:#12ab9f}
 *{box-sizing:border-box}
 body{margin:0;padding:10px;background:#111;color:#eee;font:14px -apple-system,system-ui,sans-serif}
-.wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(250px,1fr);gap:12px;max-width:1200px;margin:auto}
+.wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr);gap:12px;max-width:1200px;margin:auto}
 @media(max-width:520px){.wrap{grid-template-columns:1fr}}
-button,input[type=number],input[type=text]{background:#2a2a2e;color:#eee;border:1px solid #444;border-radius:8px;padding:7px 11px;font:inherit;cursor:pointer}
+button,input[type=text]{background:#2a2a2e;color:#eee;border:1px solid #444;border-radius:8px;padding:7px 11px;font:inherit;cursor:pointer}
 button:hover{background:#38383d}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .vbox{position:relative;background:#000;border-radius:8px;overflow:hidden;min-height:120px}
@@ -21,24 +21,20 @@ button:hover{background:#38383d}
 #cur{width:54px;height:72px;border-radius:7px;background:#c4beb2;color:#1b2440;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:none}
 #cur.red{color:#b3221a}#cur.none{background:#333;color:#777;font-size:13px}
 #say{font-size:19px;font-weight:700;line-height:1.25}#say small{display:block;font-size:12px;font-weight:400;color:#aaa;margin-top:3px}
-#cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-.col{background:#1d2a24;border:3px solid #2f3d36;border-radius:9px;min-height:170px;padding:5px;display:flex;flex-direction:column;gap:4px;cursor:pointer;position:relative}
+#cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.col{background:#1d2a24;border:3px solid #2f3d36;border-radius:9px;min-height:150px;padding:5px;display:flex;flex-direction:column;gap:4px}
 .col.go{border-color:var(--hi);box-shadow:0 0 0 2px var(--hi),0 0 6px 1px #12ab9f88}
 .col.stay{border-color:#e0b100;box-shadow:0 0 0 2px #e0b100}
 .col .tot{font-weight:800;font-size:18px;text-align:center;background:#000;border-radius:14px;padding:2px 0;margin-bottom:2px}
 .col .c{background:#c4beb2;color:#1b2440;border-radius:5px;font-weight:800;text-align:center;padding:3px 0;font-size:15px}
 .col .c.red{color:#b3221a}
-.col .lab{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font-size:11px;font-weight:800;color:#e0b100}
-.col .lab.go{color:var(--hi)}
-#stats{display:flex;flex-wrap:wrap;gap:6px 14px;margin:24px 0 8px;font-size:13px;color:#ccc}
-#stats b{color:#fff}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.res div{font-size:12px;line-height:1.3;text-align:center;color:#ccc;background:#1c1c20;border-radius:7px;padding:5px 3px}
+.res div b{display:block;font-size:15px;color:#fff}
+.res div.go b{color:var(--hi)}.res div.bad b{color:#ff6b6b}.res div.win b{color:#e0b100}
 #deck{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-bottom:8px}
 #deck div{background:#1c1c20;border-radius:5px;text-align:center;padding:3px 0;font-size:12px}
 #deck div b{display:block;font-size:14px}#deck div.out{opacity:.35}
-details{margin-top:10px;font-size:13px;color:#aaa}
-#pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px}
-#pts label{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#eee}
-#pts input{width:76px;padding:4px 6px}
 .small{font-size:12px;color:#888}
 </style>
 </head>
@@ -52,19 +48,15 @@ details{margin-top:10px;font-size:13px;color:#aaa}
     </div>
     <div class="vbox"><video id="vid" muted playsinline></video><canvas id="ov"></canvas></div>
     <div id="status">Click Start capture and pick the iPhone window. Then drag a box around the whole iPhone screen, from its top-left corner to its bottom-right corner.</div>
-    <p class="small">Start the app before your first card so it can count every card. If it misses where a card went, click the right column on this page to move the last card there. Press U to undo.</p>
+    <p class="small">Start it before your first card so it can count every card. Press New game before each new round.</p>
   </div>
   <div>
     <div id="tip"><div id="cur" class="none">–</div><div id="say">Waiting for a card…</div></div>
     <div id="cols"></div>
-    <div id="stats"></div>
+    <div class="res" id="res"></div>
     <div id="deck"></div>
-    <div class="bar">
-      <button id="undo" type="button">Undo (U)</button>
-      <input type="text" id="fix" placeholder="Fix current card, e.g. 7H" style="width:190px">
-    </div>
-    <details><summary>Points</summary><div id="pts"></div>
-      <p>The 2nd 21 in a row is +250, from you. 3rd and later is a guess, so fix it if you learn the real number. I'm also assuming a bust, a stay, or a 5-card clear that isn't 21 breaks the streak, and that a 3rd bust ends the game.</p></details>
+    <p class="small" id="left"></p>
+    <div class="bar"><input type="text" id="fix" placeholder="Fix current card, e.g. 7H" style="width:190px"></div>
   </div>
 </div>
 <script>
@@ -153,150 +145,105 @@ function readCard(img,c,T){
 
 const isSure=o=>!!o.rank&&((o.dist<=20&&o.margin>=4)||(o.dist<=45&&o.margin>=15));
 
-/* ---- 21 engine ---- */
-const CFG={p21:400,p777:600,p5:800,p5x21:1000,b2:250,b3:250,lifeCost:300};
-function newCol(){return{t:0,a:false,n:0,s7:false}}
-function best(c){return c.t+(c.a&&c.t+10<=21?10:0)}
-function streakBonus(k){return k<2?0:(k===2?CFG.b2:CFG.b3)}
-/* outcome of putting card value v (1..10) on column c: returns {kind,pts,col} without mutating */
-function place(c,v,streak){
-  const t=c.t+v,a=c.a||v===1,n=c.n+1,s7=(c.n===0?v===7:c.s7&&v===7);
-  if(t>21)return{kind:'bust',pts:0};
-  const b=t+(a&&t+10<=21?10:0);
-  if(b===21){const base=n===5?CFG.p5x21:(n===3&&s7?CFG.p777:CFG.p21);return{kind:'21',pts:base+streakBonus(streak+1)}}
-  if(n===5)return{kind:'five',pts:CFG.p5};
-  return{kind:'keep',pts:0,col:{t,a,n,s7}};
+const CX=[.0332,.2786,.5257,.7736],CW=.1924,CTOP=.2963,CH=.1331,CSTEP=.04539;
+function stackCount(img,i){
+  const W=img.width,H=img.height,D=img.data,x0=Math.round(CX[i]*W),x1=Math.round((CX[i]+CW)*W),ya=Math.round(CTOP*H),yb=Math.round(.70*H);
+  let first=-1,last=-1,miss=0;const yb2=Math.round(.655*H);
+  for(let y=ya;y<yb2;y++){let c=0,n=0;for(let x=x0;x<x1;x+=2){const o=(y*W+x)*4,r=D[o],g=D[o+1],b=D[o+2];n++;if(!(g>r+8&&g>b+15))c++}
+    if(c>0.7*n){if(first<0)first=y;last=y;miss=0}else if(first>=0&&++miss>6)break}
+  if(first<0||first>ya+0.02*H||last-first<0.6*CH*H)return 0;
+  const n=Math.round((last-CTOP*H-CH*H)/(CSTEP*H))+1;return Math.max(1,Math.min(5,n));
 }
-/* how promising a column is for the next card, given remaining counts */
-function opp(c,cnt,tot,streak){
-  if(!tot)return 0;let e=0,bust=0;
-  for(let v=1;v<=10;v++){const k=cnt[v];if(!k)continue;const r=place(c,v,streak);
-    if(r.kind==='21'||r.kind==='five')e+=k*r.pts;else if(r.kind==='bust')bust+=k;else e+=k*Math.min(60,10*r.col.n);}
-  return (e-bust*25)/tot;
-}
-/* rollout policy: pick where card v goes (or stay+place). mutates state, returns pts */
-function policyStep(S,v,cnt,tot){
-  let bi=-1,bs=-1e18,bstay=-1;
-  const base=[0,1,2,3].map(i=>opp(S.cols[i],cnt,tot,S.streak));
-  const sum=base[0]+base[1]+base[2]+base[3];
-  for(let i=0;i<4;i++){const r=place(S.cols[i],v,S.streak);let sc;
-    if(r.kind==='keep')sc=sum-base[i]+opp(r.col,cnt,tot,S.streak);
-    else if(r.kind==='bust')sc=sum-base[i]-(S.busts>=2?1e9:CFG.lifeCost);
-    else sc=r.pts+sum-base[i]+(r.kind==='21'?opp(newCol(),cnt,tot,S.streak+1):0);
-    if(sc>bs){bs=sc;bi=i;bstay=-1}}
-  if(S.stays>0&&bs<-CFG.lifeCost*0.5){
-    for(let j=0;j<4;j++){if(!S.cols[j].n)continue;const r=place(newCol(),v,0);
-      const sc=sum-base[j]+opp(r.col,cnt,tot,0)-80;if(sc>bs){bs=sc;bi=j;bstay=j}}}
-  if(bstay>=0){S.cols[bstay]=newCol();S.stays--;S.streak=0}
-  return applyPlace(S,bi,v);
-}
-function applyPlace(S,i,v){
-  const r=place(S.cols[i],v,S.streak);
-  if(r.kind==='keep'){S.cols[i]=r.col;return 0}
-  S.cols[i]=newCol();
-  if(r.kind==='bust'){S.busts++;S.streak=0;if(S.busts>=3)S.over=true;return 0}
-  if(r.kind==='21'){S.streak++;return r.pts}
-  S.streak=0;return r.pts;
-}
-function cloneS(S){return{cols:S.cols.map(c=>({...c})),busts:S.busts,stays:S.stays,streak:S.streak,over:S.over}}
-let seed=12345;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-function rollout(S,cnt0,order){
-  const cnt=cnt0.slice();let tot=0;for(let v=1;v<=10;v++)tot+=cnt[v];let pts=0;
-  for(let k=0;k<order.length&&!S.over;k++){const v=order[k];cnt[v]--;tot--;pts+=policyStep(S,v,cnt,tot)}
-  return pts;
-}
-function shuffledDeck(cnt){const d=[];for(let v=1;v<=10;v++)for(let k=0;k<cnt[v];k++)d.push(v);
-  for(let i=d.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[d[i],d[j]]=[d[j],d[i]]}return d}
-/* candidate moves for current card v */
-function sameCol(a,b){return a.t===b.t&&a.a===b.a&&a.n===b.n&&a.s7===b.s7}
-function candidates(S){const out=[];for(let i=0;i<4;i++){let dup=false;for(let j=0;j<i;j++)if(sameCol(S.cols[i],S.cols[j]))dup=true;if(!dup)out.push({stay:-1,col:i})}
-  if(S.stays>0)for(let j=0;j<4;j++)if(S.cols[j].n)out.push({stay:j,col:j});return out}
-function advise(S,v,cnt,budgetMs,maxRoll){
-  const C=candidates(S),sum=C.map(()=>0);let n=0;const t0=Date.now();
-  const imm=C.map(m=>{const T=cloneS(S);if(m.stay>=0){T.cols[m.stay]=newCol();T.stays--;T.streak=0}const p=applyPlace(T,m.col,v);return{T,p}});
-  while(n<(maxRoll||1e9)&&(Date.now()-t0<budgetMs||n<20)){
-    const order=shuffledDeck(cnt);
-    for(let k=0;k<C.length;k++){const T=cloneS(imm[k].T);sum[k]+=imm[k].p+(T.over?0:rollout(T,cnt,order))}
-    n++;
-  }
-  const res=C.map((m,k)=>({...m,ev:sum[k]/n,imm:imm[k].p}));res.sort((a,b)=>b.ev-a.ev);
-  return{best:res[0],all:res,n};
+function readStack(img,i,T){
+  const W=img.width,H=img.height,n=stackCount(img,i),out=[];
+  for(let k=0;k<n;k++){const o=readCard(img,{x:CX[i]*W,y:(CTOP+k*CSTEP)*H,w:CW*W,h:CH*H},T);out.push(isSure(o)?o.rank+o.suit:'?')}
+  return out;
 }
 
-/* ---------- settings ---------- */
-const PLAB={p21:'21',p777:'21 with three 7s',p5:'5 cards (not 21)',p5x21:'5 cards that make 21',b2:'2nd 21 in a row (bonus)',b3:'3rd+ 21 in a row (bonus)'};
-Object.assign(CFG,LS.get('bjcfg',{}));
-for(const k in PLAB){const l=document.createElement('label'),i=document.createElement('input');i.type='number';i.value=CFG[k];
-  i.oninput=()=>{CFG[k]=+i.value||0;LS.set('bjcfg',Object.fromEntries(Object.keys(PLAB).map(x=>[x,CFG[x]])));advise_()};l.append(PLAB[k],i);$('#pts').append(l)}
-/* ---------- game model ---------- */
+/* ---------- rules ---------- */
+function newCol(){return{t:0,a:false,n:0,s7:false}}
+function best(c){return c.t+(c.a&&c.t+10<=21?10:0)}
+function place(c,v){
+  const t=c.t+v,a=c.a||v===1,n=c.n+1,s7=(c.n===0?v===7:c.s7&&v===7);
+  if(t>21)return{kind:'bust'};
+  const b=t+(a&&t+10<=21?10:0);
+  if(b===21)return{kind:'21',bonus:n===5?'5-card 21':(n===3&&s7?'three 7s':'')};
+  if(n===5)return{kind:'five'};
+  return{kind:'keep',col:{t,a,n,s7}};
+}
+function outs(c,cnt){if(!c.n)return 0;let o=0;for(let v=1;v<=10;v++)if(cnt[v]&&place(c,v).kind==='21')o+=cnt[v];return o}
+function needs(c,cnt){const out=[];for(let v=1;v<=10;v++)if(place(c,v).kind==='21')out.push({v,left:cnt[v]});return out}
+const VN=v=>v===1?'A':v===10?'10/J/Q/K':String(v);
+/* ---------- state ---------- */
 const RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const val=r=>r==='A'?1:(r==='J'||r==='Q'||r==='K'?10:+r);
 const SYM={H:'♥',D:'♦',S:'♠',C:'♣'};
-let M,hist=[];
-function fresh(){return{cols:[[],[],[],[]],S:{cols:[0,1,2,3].map(newCol),busts:0,stays:2,streak:0,over:false},score:0,seen:[],cur:null,last:null}}
-function snap(){hist.push(JSON.stringify(M));if(hist.length>80)hist.shift()}
-function newGame(){M=fresh();hist=[];advice=null;render()}
-function seeCard(key){ // key like '10C' or null
-  if(!key){M.cur=null;advise_();return}
-  if(M.seen.includes(key)&&M.cur!==key){newGame();setStatus('A card repeated, so a new game must have started. Counting from scratch.')}
-  if(!M.seen.includes(key))M.seen.push(key);
-  M.cur=key;advise_();
+let seen=new Set(),board=[[],[],[],[]],cur=null;
+function newGame(){seen=new Set();board=[[],[],[],[]];cur=null;render()}
+function colState(list){let c=newCol();for(const k of list){if(k==='?')return null;const r=place(c,val(k.slice(0,-1)));c=r.col||c}return c}
+function remaining(){const c=new Array(11).fill(0);for(let v=1;v<=9;v++)c[v]=4;c[10]=16;for(const k of seen)c[val(k.slice(0,-1))]--;return c}
+/* ---------- advice ---------- */
+function advise(){
+  if(!cur)return null;const v=val(cur.slice(0,-1)),cnt=remaining(),S=board.map(colState);
+  const opts=S.map((c,i)=>{
+    if(!c)return{i,kind:'unknown',score:-1e9};
+    const r=place(c,v);
+    if(r.kind==='21')return{i,kind:'21',r,score:1e9+(r.bonus?1e6:0)};
+    if(r.kind==='five')return{i,kind:'five',r,score:5e8};
+    if(r.kind==='bust')return{i,kind:'bust',r,score:-1e8};
+    const after=S.map((x,j)=>j===i?r.col:x);
+    let o=0;for(let w=1;w<=10;w++){if(cnt[w]&&after.some(x=>x&&x.n&&place(x,w).kind==='21'))o+=cnt[w]}
+    let safe=0;for(let w=1;w<=10;w++){if(!cnt[w])continue;if(after.some(x=>x&&place(x,w).kind!=='bust'))safe+=cnt[w]}
+    return{i,kind:'keep',r,o,score:o*1000+safe};
+  });
+  const sorted=[...opts].sort((a,b)=>b.score-a.score);let pick=sorted[0];
+  let stay=-1;
+  if(pick.kind==='bust'){let bj=-1,bo=1e9;S.forEach((c,j)=>{if(c&&c.n){const o=outs(c,cnt);if(o<bo){bo=o;bj=j}}});stay=bj}
+  return{opts,pick,stay,cnt,S};
 }
-function cardOf(key){const r=key.slice(0,-1),s=key.slice(-1);return{r,s,v:val(r)}}
-function placeCur(i,why){
-  if(!M.cur)return;snap();const c=cardOf(M.cur),S=M.S,r=place(S.cols[i],c.v,S.streak);
-  const pts=applyPlace(S,i,c.v);M.score+=pts;
-  if(r.kind==='keep')M.cols[i].push(M.cur);else M.cols[i]=[];
-  M.last={col:i,key:M.cur,kind:r.kind,pts};M.cur=null;
-  setStatus((why||'')+'Placed '+c.r+SYM[c.s]+' on column '+(i+1)+(r.kind==='21'?': 21! +'+pts:r.kind==='five'?': 5 cards, +'+pts:r.kind==='bust'?': bust':''));
-  advise_();
-}
-function doStay(j,why){if(M.S.stays<1||!M.cols[j].length)return;snap();M.cols[j]=[];M.S.cols[j]=newCol();M.S.stays--;M.S.streak=0;setStatus((why||'')+'Stay on column '+(j+1));advise_()}
-function undo(){if(!hist.length)return;M=JSON.parse(hist.pop());advise_();setStatus('Undone')}
-function moveLast(i){ // user says the last placed card actually went to column i
-  if(!M.last||M.last.col===i)return;const key=M.last.key,cur=M.cur;undo();M.cur=key;placeCur(i,'Fixed: ');if(cur){M.cur=cur;advise_()}
-}
-function remainingCnt(){const c=new Array(11).fill(0);for(let v=1;v<=9;v++)c[v]=4;c[10]=16;for(const k of M.seen)c[val(k.slice(0,-1))]--;return c}
-let advice=null;
-function advise_(){
-  advice=null;
-  if(M.cur&&!M.S.over){const c=cardOf(M.cur);advice=advise(M.S,c.v,remainingCnt(),220)}
-  render();
-}
+let adv=null;
 function render(){
-  const cur=$('#cur'),say=$('#say');
-  if(M.cur){const c=cardOf(M.cur);cur.className=(c.s==='H'||c.s==='D')?'red':'';cur.textContent=c.r+SYM[c.s]}
-  else{cur.className='none';cur.textContent='–'}
-  if(M.S.over)say.innerHTML='Game over<small>3rd bust</small>';
-  else if(advice){const b=advice.best,alt=advice.all.find(x=>x!==b);
-    say.innerHTML=(b.stay>=0?'STAY column '+(b.stay+1)+', then play it there':'Play on column '+(b.col+1))+
-      '<small>Expected final total ≈ '+Math.round(M.score+b.ev).toLocaleString()+(alt?' · next best: '+(alt.stay>=0?'stay '+(alt.stay+1):'column '+(alt.col+1))+' (−'+Math.max(0,Math.round(b.ev-alt.ev))+')':'')+'</small>'}
-  else say.innerHTML=M.cur?'…':'Waiting for a card…';
+  adv=advise();
+  const cv_=$('#cur'),say=$('#say');
+  if(cur){const r=cur.slice(0,-1),s=cur.slice(-1);cv_.className=(s==='H'||s==='D')?'red':'';cv_.textContent=r+SYM[s]}else{cv_.className='none';cv_.textContent='–'}
+  if(!adv)say.innerHTML='Waiting for a card…';
+  else{const p=adv.pick,i=p.i+1;
+    if(p.kind==='21')say.innerHTML='Column '+i+' makes 21'+(p.r.bonus?' ('+p.r.bonus+')':'')+'<small>Play it there.</small>';
+    else if(p.kind==='five')say.innerHTML='Column '+i+': 5-card clear<small>Safe 5th card, no bust.</small>';
+    else if(p.kind==='keep')say.innerHTML='Play on column '+i+'<small>Then '+p.o+' card'+(p.o===1?'':'s')+' left in the deck would make a 21 somewhere.</small>';
+    else if(adv.stay>=0)say.innerHTML='Every spot busts: STAY column '+(adv.stay+1)+'<small>Then play the card there.</small>';
+    else say.innerHTML='Every spot busts<small>No stays left. Column '+i+' loses the least.</small>';}
   const box=$('#cols');box.innerHTML='';
-  M.cols.forEach((list,i)=>{const d=document.createElement('div');d.className='col';
-    const S=M.S.cols[i],t=best(S);
-    let h='<div class="tot">'+(list.length?t+(S.a&&S.t+10<=21&&S.t!==t?'':''):'0')+'</div>';
-    for(const k of list){const c=cardOf(k);h+='<div class="c'+((c.s==='H'||c.s==='D')?' red':'')+'">'+c.r+SYM[c.s]+'</div>'}
-    if(advice){const b=advice.best;
-      if(b.stay===i){d.classList.add('stay');h+='<div class="lab">STAY, THEN PLAY</div>'}
-      else if(b.stay<0&&b.col===i){d.classList.add('go');h+='<div class="lab go">PLAY HERE</div>'}}
-    d.innerHTML=h;d.title='Click if the last card actually went here';d.onclick=()=>moveLast(i);box.append(d)});
-  $('#stats').innerHTML='Score <b>'+M.score.toLocaleString()+'</b> · Stays left <b>'+M.S.stays+'</b> · Busts <b>'+M.S.busts+'/2</b> · 21 streak <b>'+M.S.streak+'</b> · Cards left <b>'+(52-M.seen.length)+'</b>';
-  const dk=$('#deck');dk.innerHTML='';const seenR={};for(const k of M.seen)seenR[k.slice(0,-1)]=(seenR[k.slice(0,-1)]||0)+1;
-  for(const r of RK){const n=4-(seenR[r]||0),e=document.createElement('div');if(!n)e.className='out';e.innerHTML=r+'<b>'+n+'</b>';dk.append(e)}
+  board.forEach((list,i)=>{const d=document.createElement('div');d.className='col';const c=colState(list);
+    if(adv){if(adv.stay===i)d.classList.add('stay');else if(adv.stay<0&&adv.pick.i===i)d.classList.add('go')}
+    let h='<div class="tot">'+(c?(c.n?best(c):0):'?')+'</div>';
+    for(const k of list){if(k==='?'){h+='<div class="c">?</div>';continue}const r=k.slice(0,-1),s=k.slice(-1);h+='<div class="c'+((s==='H'||s==='D')?' red':'')+'">'+r+SYM[s]+'</div>'}
+    d.innerHTML=h;box.append(d)});
+  const res=$('#res');res.innerHTML='';
+  for(let i=0;i<4;i++){const e=document.createElement('div');
+    if(adv){const p=adv.opts[i];
+      if(p.kind==='21'){e.className='win';e.innerHTML='<b>→ 21!</b>'+(p.r.bonus||'')}
+      else if(p.kind==='five'){e.className='win';e.innerHTML='<b>→ 5 cards</b>clears'}
+      else if(p.kind==='bust'){e.className='bad';e.innerHTML='<b>BUST</b>'}
+      else if(p.kind==='unknown'){e.innerHTML='<b>?</b>can’t read'}
+      else{const n=needs(p.r.col,adv.cnt);e.innerHTML='<b>→ '+best(p.r.col)+'</b>'+(n.length?'needs '+n.map(x=>VN(x.v)+' ('+x.left+' left)').join(', '):'no single card makes 21')}
+      if(adv.stay<0&&adv.pick.i===i)e.classList.add('go')}
+    res.append(e)}
+  const dk=$('#deck');dk.innerHTML='';const sr={};for(const k of seen){const r=k.slice(0,-1);sr[r]=(sr[r]||0)+1}
+  for(const r of RK){const n=4-(sr[r]||0),e=document.createElement('div');if(n<=0)e.className='out';e.innerHTML=r+'<b>'+Math.max(0,n)+'</b>';dk.append(e)}
+  $('#left').textContent=(52-seen.size)+' cards not seen yet (includes the deck).';
 }
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='u'||e.key==='U')undo()});
-$('#undo').onclick=undo;$('#newg').onclick=()=>{newGame();base=null;setStatus('New game: counting from the next card.')};
-$('#fix').onchange=e=>{const m=e.target.value.trim().toUpperCase().match(/^(10|[2-9]|[AJQK])\s*([HDSC])$/);if(m){M.seen=M.seen.filter(k=>k!==M.cur);seeCard(m[1]+m[2]);e.target.value=''}};
-/* ---------- screen regions (fractions of the iPhone screen) ---------- */
-const COLX=[[.025,.234],[.27,.479],[.517,.726],[.765,.974]],SIGY=[.219,.648],CARDY=[.292,.648],BOT={x0:.5,x1:.79,y0:.74,y1:.96};
+$('#newg').onclick=()=>{newGame();setStatus('New game: counting from scratch.')};
+$('#fix').onchange=e=>{const m=e.target.value.trim().toUpperCase().match(/^(10|[2-9]|[AJQK])\s*([HDSC])$/);if(m){if(cur)seen.delete(cur);cur=m[1]+m[2];seen.add(cur);render();e.target.value=''}};
+/* ---------- capture ---------- */
 let rect=LS.get('bjrect',null),stream=null;
 const vid=$('#vid'),ov=$('#ov'),setStatus=t=>$('#status').textContent=t;
+const BOT={x0:.5,x1:.79,y0:.74,y1:.96};
 function drawOv(){
   ov.width=ov.clientWidth;ov.height=ov.clientHeight;const x=ov.getContext('2d');x.clearRect(0,0,ov.width,ov.height);if(!rect)return;
   const X=rect.x*ov.width,Y=rect.y*ov.height,W=rect.w*ov.width,H=rect.h*ov.height;
   x.strokeStyle='#12ab9f';x.lineWidth=2;x.strokeRect(X,Y,W,H);x.setLineDash([4,3]);
-  for(const [a,b] of COLX)x.strokeRect(X+a*W,Y+SIGY[0]*H,(b-a)*W,(SIGY[1]-SIGY[0])*H);
+  for(const cx0 of CX)x.strokeRect(X+cx0*W,Y+CTOP*H,CW*W,(CH+4*CSTEP)*H);
   x.strokeRect(X+BOT.x0*W,Y+BOT.y0*H,(BOT.x1-BOT.x0)*W,(BOT.y1-BOT.y0)*H);x.setLineDash([]);
 }
 new ResizeObserver(drawOv).observe(vid);
@@ -304,38 +251,22 @@ let drag=null;
 const pos=e=>{const b=ov.getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),y:Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))}};
 ov.onpointerdown=e=>{drag=pos(e);ov.setPointerCapture(e.pointerId)};
 ov.onpointermove=e=>{if(!drag)return;const p=pos(e);rect={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)};drawOv()};
-ov.onpointerup=()=>{if(!drag)return;drag=null;if(rect&&(rect.w<.05||rect.h<.1))rect=LS.get('bjrect',null);else LS.set('bjrect',rect);base=null;drawOv()};
+ov.onpointerup=()=>{if(!drag)return;drag=null;if(rect&&(rect.w<.05||rect.h<.1))rect=LS.get('bjrect',null);else LS.set('bjrect',rect);drawOv()};
 $('#start').onclick=async()=>{
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:false});vid.srcObject=stream;await vid.play();
     stream.getVideoTracks()[0].onended=()=>{stream=null;setStatus('Capture stopped')};
     setStatus(rect?'Capturing. Redraw the box if the window moved.':'Capturing. Drag a box around the whole iPhone screen.');drawOv()}
   catch(e){setStatus('Capture failed: '+e.message)}
 };
-/* ---------- frame reading ---------- */
-const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+/* ---------- reading ---------- */
+const cvs=document.createElement('canvas'),cx=cvs.getContext('2d',{willReadFrequently:true});
 function source(){return window.TEST_SRC||(stream&&vid.videoWidth?vid:null)}
 function grab(){
   const s=source();if(!s||!rect)return null;const sw0=s.videoWidth||s.width,sh0=s.videoHeight||s.height;
   const sx=Math.round(rect.x*sw0),sy=Math.round(rect.y*sh0),sw=Math.round(rect.w*sw0),sh=Math.round(rect.h*sh0);
-  if(sw<100||sh<200)return null;cv.width=sw;cv.height=sh;cx.drawImage(s,sx,sy,sw,sh,0,0,sw,sh);
-  return cx.getImageData(0,0,sw,sh);
+  if(sw<100||sh<200)return null;cvs.width=sw;cvs.height=sh;cx.drawImage(s,sx,sy,sw,sh,0,0,sw,sh);return cx.getImageData(0,0,sw,sh);
 }
 const isCream=(r,g,b)=>r>195&&g>185&&b>165;
-function sig(img,i){
-  const W=img.width,H=img.height,D=img.data,x0=Math.round(COLX[i][0]*W),x1=Math.round(COLX[i][1]*W),y0=Math.round(SIGY[0]*H),y1=Math.round(SIGY[1]*H);
-  const GX=8,GY=24,out=new Float32Array(GX*GY);
-  for(let gy=0;gy<GY;gy++)for(let gx=0;gx<GX;gx++){
-    const ya=y0+Math.floor(gy*(y1-y0)/GY),yb=y0+Math.floor((gy+1)*(y1-y0)/GY),xa=x0+Math.floor(gx*(x1-x0)/GX),xb=x0+Math.floor((gx+1)*(x1-x0)/GX);
-    let s=0,n=0;for(let y=ya;y<yb;y+=2)for(let x=xa;x<xb;x+=2){const o=(y*W+x)*4;s+=.3*D[o]+.59*D[o+1]+.11*D[o+2];n++}
-    out[gy*GX+gx]=n?s/n:0}
-  return out;
-}
-function creamFrac(img,i){
-  const W=img.width,H=img.height,D=img.data,x0=Math.round(COLX[i][0]*W),x1=Math.round(COLX[i][1]*W),y0=Math.round(CARDY[0]*H),y1=Math.round(CARDY[1]*H);
-  let c=0,n=0;for(let y=y0;y<y1;y+=3)for(let x=x0;x<x1;x+=3){const o=(y*W+x)*4;n++;if(isCream(D[o],D[o+1],D[o+2]))c++}
-  return c/n;
-}
-function sdiff(a,b){let d=0;for(let k=0;k<a.length;k++)d+=Math.abs(a[k]-b[k]);return d/a.length}
 function findCur(img){
   const W=img.width,H=img.height,D=img.data,x0=Math.round(BOT.x0*W),x1=Math.round(BOT.x1*W),y0=Math.round(BOT.y0*H),y1=Math.round(BOT.y1*H);
   const colc=new Array(x1-x0).fill(0);
@@ -351,34 +282,24 @@ function findCur(img){
   return{x:cx0,y:ry0,w:bl,h:ry1-ry0+1};
 }
 function readCur(img){const r=findCur(img);if(!r)return'none';const o=readCard(img,r,TPL);return isSure(o)?o.rank+o.suit:'?'}
-let base=null,prev=null,stableN=0;
+let prevSig='',stableN=0;
 function scan(){
   if(!$('#auto').checked)return;const img=grab();if(!img)return;
-  const f={card:readCur(img),sigs:[0,1,2,3].map(i=>sig(img,i)),cream:[0,1,2,3].map(i=>creamFrac(img,i))};
-  const same=prev&&prev.card===f.card&&f.sigs.every((s,i)=>sdiff(s,prev.sigs[i])<3);
-  prev=f;stableN=same?stableN+1:0;
-  if(stableN!==1)return; // act once, on the 2nd matching frame in a row
-  process_(f);
+  const f={cur:readCur(img),cols:[0,1,2,3].map(i=>readStack(img,i,TPL))};
+  const sg=JSON.stringify(f);stableN=sg===prevSig?stableN+1:0;prevSig=sg;
+  if(stableN!==1)return;
+  apply(f);
 }
-function process_(f){
-  if(!base){base=f;if(!M.cur&&f.card!=='none'&&f.card!=='?')seeCard(f.card);return}
-  const ch=f.sigs.map((s,i)=>sdiff(s,base.sigs[i]));
-  const changed=[0,1,2,3].filter(i=>ch[i]>8);
-  if(f.card!==base.card){
-    if(base.card!=='none'&&M.cur){
-      let pick=-1;
-      if(changed.length){
-        const c=cardOf(M.cur);
-        const ok=changed.filter(i=>{const r=place(M.S.cols[i],c.v,M.S.streak);return (r.kind!=='keep')===(f.cream[i]<0.02)});
-        const pool=ok.length?ok:changed;pick=pool.reduce((a,b)=>ch[b]>ch[a]?b:a);
-        placeCur(pick);
-      }else if(advice){placeCur(advice.best.stay>=0?advice.best.stay:advice.best.col,'(Guessed) ');setStatus('Could not see where the last card went, so I assumed the suggested column. Click the right column if that is wrong.')}
-    }
-    if(f.card!=='none'&&f.card!=='?')seeCard(f.card);else{M.cur=null;advise_()}
-  }else if(changed.length){
-    for(const i of changed)if(M.cols[i].length&&f.cream[i]<0.02&&M.S.stays>0)doStay(i);
-  }
-  base=f;
+function apply(f){
+  const real=k=>k&&k!=='none'&&k!=='?';
+  const onBoard=[...f.cols.flat(),f.cur].filter(real);
+  // a card we already counted showing up again (not still sitting on the board) means a new game
+  const prevOn=new Set([...board.flat(),cur].filter(real));
+  if(onBoard.some(k=>seen.has(k)&&!prevOn.has(k))){seen=new Set();setStatus('A counted card showed up again, so a new game started. Counting from scratch.')}
+  for(const k of onBoard)seen.add(k);
+  board=f.cols;cur=real(f.cur)?f.cur:null;
+  if(f.cur==='?')setStatus('Can’t read the current card. Type it in the fix box if this lasts.');
+  render();
 }
 setInterval(scan,120);
 newGame();
