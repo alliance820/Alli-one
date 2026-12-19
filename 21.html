@@ -50,7 +50,7 @@ button:hover{background:#38383d}
     </div>
     <div class="vbox"><video id="vid" muted playsinline></video><canvas id="ov"></canvas></div>
     <div id="status">Click Start capture and pick the iPhone window. Then drag a box around the whole iPhone screen, from its top-left corner to its bottom-right corner.</div>
-    <p class="small">Start it before your first card so it can count every card. Press New game before each new round.</p>
+    <p class="small">Start it before your first card so it can count every card. The count only resets when you press New game, so press it before each round.</p>
   </div>
   <div>
     <div id="tip"><div id="cur" class="none">–</div><div id="say">Waiting for a card…</div></div>
@@ -374,7 +374,6 @@ function apply(f){
   const empty=f.cols.every(c=>!c.length);
   if(real(f.cur)&&f.cur!==cur){
     // an empty board showing a card already counted means a new game started
-    if(empty&&seenKeys.has(f.cur)&&seenKeys.size>1){seenKeys=new Set();seenR={};setStatus('Empty board with a card I already counted, so a new game started. Counting from scratch.')}
     countCard(f.cur);
   }
   // every card on the board must have been seen at least that many times (catches cards it missed)
