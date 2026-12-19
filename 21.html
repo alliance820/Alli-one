@@ -184,6 +184,37 @@ let seen=new Set(),board=[[],[],[],[]],cur=null;
 function newGame(){seen=new Set();board=[[],[],[],[]];cur=null;render()}
 function colState(list){let c=newCol();for(const k of list){if(k==='?')return null;const r=place(c,val(k.slice(0,-1)));c=r.col||c}return c}
 function remaining(){const c=new Array(11).fill(0);for(let v=1;v<=9;v++)c[v]=4;c[10]=16;for(const k of seen)c[val(k.slice(0,-1))]--;return c}
+/* ---- strategy: count expected 21s over the rest of the deck ---- */
+const W21=1,W21B=1.5,WFIVE=0.5,WBUST=-1.5,WSTAY=-1;
+function uOuts(cols,cnt){let o=0;for(let w=1;w<=10;w++){if(!cnt[w])continue;for(const x of cols)if(x.n&&place(x,w).kind==='21'){o+=cnt[w];break}}return o}
+/* fast greedy player used inside the simulations */
+function greedyMove(cols,v,cnt,stays){
+  let bi=-1,bs=-1e18;
+  for(let i=0;i<4;i++){const r=place(cols[i],v);let s;
+    if(r.kind==='21')s=1e9+(r.bonus?1:0);else if(r.kind==='five')s=5e8;else if(r.kind==='bust')s=-1e9;
+    else{const a=cols.slice();a[i]=r.col;s=uOuts(a,cnt)*10+(cols[i].n?0:-1)}
+    if(s>bs){bs=s;bi=i}}
+  if(bs<=-1e9){let bj=0,bo=1e9;for(let j=0;j<4;j++){if(!cols[j].n)continue;const o=uOuts([cols[j]],cnt);if(o<bo){bo=o;bj=j}}return{col:bj,stay:stays>0}}
+  return{col:bi,stay:false};
+}
+function step(cols,i,v){const r=place(cols[i],v);if(r.kind==='keep'){cols[i]=r.col;return 0}cols[i]=newCol();
+  return r.kind==='21'?(r.bonus?W21B:W21):r.kind==='five'?WFIVE:WBUST}
+function simulate(cols0,cnt0,stays0,order){
+  const cols=cols0.map(c=>({...c})),cnt=cnt0.slice();let stays=stays0,sc=0;
+  for(const v of order){cnt[v]--;const m=greedyMove(cols,v,cnt,stays);
+    if(m.stay){cols[m.col]=newCol();stays--;sc+=WSTAY}sc+=step(cols,m.col,v)}
+  return sc;
+}
+let rs=987654321;function rnd2(){rs=(rs*1664525+1013904223)>>>0;return rs/4294967296}
+function deckOrder(cnt){const d=[];for(let v=1;v<=10;v++)for(let k=0;k<cnt[v];k++)d.push(v);for(let i=d.length-1;i>0;i--){const j=(rnd2()*(i+1))|0;const t=d[i];d[i]=d[j];d[j]=t}return d}
+/* expected future 21s for each safe placement of v (cnt excludes v) */
+function lookahead(cols,v,cnt,stays,idx,ms){
+  const res=idx.map(()=>0);let n=0;const t0=performance.now();
+  while(n<40||(performance.now()-t0<ms&&n<600)){const order=deckOrder(cnt);
+    idx.forEach((i,k)=>{const c=cols.map(x=>({...x}));const now=step(c,i,v);res[k]+=now+simulate(c,cnt,stays,order)});n++}
+  return{ev:res.map(x=>x/n),n};
+}
+
 /* ---------- advice ---------- */
 function advise(){
   if(!cur)return null;const v=val(cur.slice(0,-1)),cnt=remaining(),S=board.map(colState);
@@ -198,14 +229,19 @@ function advise(){
     let safe=0;for(let w=1;w<=10;w++){if(!cnt[w])continue;if(after.some(x=>x&&place(x,w).kind!=='bust'))safe+=cnt[w]}
     return{i,kind:'keep',r,o,hit,score:o*1000+safe};
   });
+  const safe=opts.filter(o=>o.kind==='keep');
+  if(safe.length>1&&!opts.some(o=>o.kind==='21'||o.kind==='five')){
+    const r=lookahead(S.map(c=>c||newCol()),v,cnt,2,safe.map(o=>o.i),220);
+    safe.forEach((o,k)=>{o.ev=r.ev[k];o.score=1e6+r.ev[k]*1000})}
   const sorted=[...opts].sort((a,b)=>b.score-a.score);let pick=sorted[0];
   let stay=-1;
   if(pick.kind==='bust'){let bj=-1,bo=1e9;S.forEach((c,j)=>{if(c&&c.n){const o=outs(c,cnt);if(o<bo){bo=o;bj=j}}});stay=bj}
   return{opts,pick,stay,cnt,S};
 }
 let adv=null;
+let advKey='';
 function render(){
-  adv=advise();
+  const key=JSON.stringify([board,cur,seen.size]);if(key!==advKey){advKey=key;adv=advise()}
   const cv_=$('#cur'),say=$('#say');
   if(cur){const r=cur.slice(0,-1),s=cur.slice(-1);cv_.className=(s==='H'||s==='D')?'red':'';cv_.textContent=r+SYM[s]}else{cv_.className='none';cv_.textContent='–'}
   if(!adv)say.innerHTML='Waiting for a card…';
@@ -214,7 +250,7 @@ function render(){
     else if(p.kind==='five')say.innerHTML='Column '+i+': 5-card clear<small>Safe 5th card, no bust.</small>';
     else if(p.kind==='keep'){const alt=adv.opts.filter(o=>o.kind==='keep'&&o.i!==p.i).sort((a,b)=>b.score-a.score)[0];let why='';
       if(alt){const only=(A,B)=>[...A.hit].filter(w=>!B.hit.has(w));const a=only(p,alt),b=only(alt,p),sum=L=>L.reduce((t,w)=>t+adv.cnt[w],0),nm=L=>L.length?L.map(VN).join(', '):'nothing';
-        why='Leaves '+sum(a)+' card'+(sum(a)===1?'':'s')+' that make 21 ('+nm(a)+') vs '+sum(b)+' ('+nm(b)+') if you play column '+(alt.i+1)+'.'}
+        why=(p.ev!=null?'Best odds for the rest of the deck: about '+p.ev.toFixed(1)+' more 21s vs '+alt.ev.toFixed(1)+' if you play column '+(alt.i+1)+'.':'Leaves '+sum(a)+' card'+(sum(a)===1?'':'s')+' that make 21 ('+nm(a)+') vs '+sum(b)+' ('+nm(b)+') if you play column '+(alt.i+1)+'.')}
       say.innerHTML='Play on column '+i+'<small>'+why+'</small>'}
     else if(adv.stay>=0)say.innerHTML='Every spot busts: STAY column '+(adv.stay+1)+'<small>Then play the card there.</small>';
     else say.innerHTML='Every spot busts<small>No stays left. Column '+i+' loses the least.</small>';}
@@ -301,7 +337,8 @@ function apply(f){
   const onBoard=[...f.cols.flat(),f.cur].filter(real);
   // a card we already counted showing up again (not still sitting on the board) means a new game
   const prevOn=new Set([...board.flat(),cur].filter(real));
-  if(onBoard.some(k=>seen.has(k)&&!prevOn.has(k))){seen=new Set();setStatus('A counted card showed up again, so a new game started. Counting from scratch.')}
+  const empty=f.cols.every(c=>!c.length);
+  if(empty&&real(f.cur)&&f.cur!==cur&&seen.has(f.cur)&&seen.size>1){seen=new Set();setStatus('Empty board with a card I already counted, so a new game started. Counting from scratch.')}
   for(const k of onBoard)seen.add(k);
   board=f.cols;cur=real(f.cur)?f.cur:null;
   if(f.cur==='?')setStatus('Can’t read the current card. Type it in the fix box if this lasts.');
