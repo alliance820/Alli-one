@@ -61,7 +61,7 @@ label{font-size:13px;color:#bbb}
     </div>
     <details id="rj"><summary>Rejected words</summary><div id="rjlist"></div></details>
     <details open><summary>Letter values</summary><div id="vals"></div></details>
-    <details open><summary>Length multipliers</summary><div id="lm"></div><p style="font-size:12px;color:#888">Score = tile points added up × the multiplier for the word length. 2 to 8 letters all match the game's own scores (checked on 26 words). 9+ letters are assumed the same as 8.</p></details>
+    <details open><summary>Length multipliers</summary><div id="lm"></div><p style="font-size:12px;color:#888">Score = tile points added up × the multiplier for the word length. 2 to 9 letters all match the game's own scores (checked on 27 words). 10+ letters are assumed the same as 9.</p></details>
     <details><summary>Scanner</summary><p>It learns: when you fix a tile, it remembers how that tile looks. <button id="forget" type="button">Forget everything it learned</button></p></details>
     <details><summary>Word list</summary>
       <p>Load your own list (one word per line) if the built-in one fails or differs from the game: <input type="file" id="wl" accept=".txt"></p>
@@ -178,7 +178,7 @@ for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
   l.append(c==='Q'?'QU':c,i);$('#vals').append(l);
 }
 
-const DEFL={2:22.5,3:35,4:50,5:65,6:75,7:85,8:87.5,9:87.5,10:87.5};
+const DEFL={2:22.5,3:35,4:50,5:65,6:75,7:85,8:87.5,9:90,10:90};
 const lm=Object.assign({},DEFL,LS.get('lm2',{}));
 const lenMul=L=>+lm[Math.min(L,10)]||0;
 for(let L=2;L<=10;L++){
