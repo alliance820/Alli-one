@@ -83,7 +83,7 @@ function mjDetect(img){
       if(px>0&&Op[p-1]&&!lab[p-1]){lab[p-1]=n;q[t++]=p-1}if(px<W-1&&Op[p+1]&&!lab[p+1]){lab[p+1]=n;q[t++]=p+1}
       if(py>0&&Op[p-W]&&!lab[p-W]){lab[p-W]=n;q[t++]=p-W}if(py<H-1&&Op[p+W]&&!lab[p+W]){lab[p+W]=n;q[t++]=p+W}}
     const w=x1-x0+1,hh=y1-y0+1;
-    if(w>=0.095*W&&w<=0.16*W&&hh>=0.03*W&&hh<=0.20*W)pcs.push({x0,y0,x1,y1,a});
+    if(w>=0.07*W&&w<=0.17*W&&hh>=0.025*W&&hh<=0.22*W)pcs.push({x0,y0,x1,y1,a});
   }
   // a wide picture (fan, cloud, butterfly) can split a face into a top and a bottom piece: join pieces that line up
   const isBody=o=>D[o]<45&&D[o+1]>80&&D[o+1]>D[o+2]+35; // the green tile body, seen between two different tiles
@@ -91,12 +91,20 @@ function mjDetect(img){
   while(joined){joined=false;
     for(let i=0;i<pcs.length&&!joined;i++)for(let j=0;j<pcs.length&&!joined;j++){if(i===j)continue;const A=pcs[i],C=pcs[j];if(A.y0>C.y0)continue;
       const ox=Math.min(A.x1,C.x1)-Math.max(A.x0,C.x0),wmin=Math.min(A.x1-A.x0,C.x1-C.x0),gap=C.y0-A.y1,ny1=Math.max(A.y1,C.y1);
-      if(ox<0.85*wmin||gap>0.05*W||ny1-A.y0>0.165*W)continue;
+      if(ox<0.85*wmin||gap>0.05*W||ny1-A.y0>1.4*Math.max(A.x1-A.x0,C.x1-C.x0))continue;
       let gr=0,gt=0;for(let y=A.y1+1;y<C.y0;y++)for(let x=Math.max(A.x0,C.x0);x<=Math.min(A.x1,C.x1);x+=2){gt++;if(isBody((y*W+x)*4))gr++}
       if(gt&&gr/gt>0.35)continue;
       pcs[i]={x0:Math.min(A.x0,C.x0),y0:A.y0,x1:Math.max(A.x1,C.x1),y1:ny1,a:A.a+C.a};pcs.splice(j,1);joined=true}}
+  // a shadow across one end can leave only part of a face lit: grow a tile-wide piece back to a full face,
+  // away from the green tile body (the body is always under the face)
+  for(const c of pcs){const w=c.x1-c.x0+1,hh=c.y1-c.y0+1;
+    if(hh>=1.05*w||hh<0.65*w||c.a<0.3*w*hh)continue;
+    const full=Math.round(1.32*w);let gr=0,gt=0;
+    for(let y=c.y1+2;y<=Math.min(H-1,c.y1+Math.round(0.02*W));y++)for(let x=c.x0;x<=c.x1;x+=2){gt++;if(isBody((y*W+x)*4))gr++}
+    if(gt&&gr/gt>0.2){c.y0=Math.max(0,c.y1-full+1)}else{c.y1=Math.min(H-1,c.y0+full-1)}
+    c.a=Math.max(c.a,0.3*w*full);c.grown=true}
   for(const c of pcs){const x0=c.x0,y0=c.y0,x1=c.x1,y1=c.y1,a=c.a,w=x1-x0+1,hh=y1-y0+1;
-    if(w<0.095*W||w>0.16*W||hh<0.12*W||hh>0.20*W)continue;const ar=hh/w;if(ar<1.1||ar>1.55)continue;if(a<0.15*w*hh)continue;
+    if(w<0.07*W||w>0.17*W||hh<0.09*W||hh>0.22*W)continue;const ar=hh/w;if(ar<1.1||ar>1.55)continue;if(a<0.15*w*hh)continue;
     // a real tile has a picture in the middle
     const ix=Math.round(w*.2),iy=Math.round(hh*.2),lums=[],px=[];
     for(let y=y0+iy;y<=y1-iy;y+=2)for(let x=x0+ix;x<=x1-ix;x+=2){const o=(y*W+x)*4;px.push(o);lums.push(.299*D[o]+.587*D[o+1]+.114*D[o+2])}
@@ -133,7 +141,7 @@ function findMatches(tiles){
   const groups={};let u=0;
   for(const t of tiles){if(t.type){(groups[t.type]=groups[t.type]||[]).push(t)}}
   const unk=tiles.filter(t=>!t.type);
-  for(let i=0;i<unk.length;i++)for(let j=i+1;j<unk.length;j++)if(!unk[i].g&&!unk[j].g&&mjDist(unk[i].f,unk[j].f)<0.08){const k='new tile '+(++u);unk[i].g=unk[j].g=k;groups[k]=[unk[i],unk[j]]}
+  // tiles it can't name (half-hidden tiles, pop-ups) are left out so they can never make a false match
   const pairs=[];
   for(const k in groups){const g=groups[k];if(g.length<2)continue;
     const tray=g.filter(t=>t.tray),board=g.filter(t=>!t.tray);
@@ -188,7 +196,7 @@ function scan(){
     const nm=p.type.replace(/^./,c=>c.toUpperCase());
     d.innerHTML='<h3>Match '+(k+1)+': '+nm+'</h3><div class="tiles"></div><div class="where">'+(p.a.tray?'One is already in your tray: tap the other one.':'Both are on the board.')+'</div>';
     d.querySelector('.tiles').append(crop(p.a),crop(p.b));list.append(d)});
-  setStatus(tiles.length+' tiles read'+(tiles.some(t=>!t.type)?' ('+tiles.filter(t=>!t.type).length+' it doesn’t recognise yet)':'')+'.');
+  setStatus(tiles.length+' tiles read'+(tiles.some(t=>!t.type)?' ('+tiles.filter(t=>!t.type).length+' it can’t name, ignored)':'')+'.');
 }
 $('#snap').onclick=()=>{const img=grab();if(!img){setStatus('Start capture and draw the box first.');return}
   const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').putImageData(img,0,0);
