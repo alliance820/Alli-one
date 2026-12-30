@@ -70,7 +70,8 @@ function mjDetect(img){
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;
     let e=false;for(let dy=-1;dy<=1&&!e;dy++)for(let dx=-1;dx<=1;dx++)if(E[i+dy*W+dx]===2){e=true;break}
     if(e)continue;const o=i*4,r=D[o],g=D[o+1],b=D[o+2];
-    if(r>75&&r>=g&&g>=b&&(r-b)/r>0.3){const q=(g-b)/Math.max(r-b,1);if(q>0.4&&q<0.9)M[i]=1}}
+    // cream face; under a spotlight the face washes out toward white, so bright pixels may be less saturated
+    if(r>75&&r>=g&&g>=b&&((r-b)/r>0.3||(r>170&&(r-b)/r>0.1))){const q=(g-b)/Math.max(r-b,1);if(q>0.35&&q<0.92)M[i]=1}}
   // opening (3x3)
   const Er=new Uint8Array(N),Op=new Uint8Array(N);
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(M[i]&&M[i-1]&&M[i+1]&&M[i-W]&&M[i+W]&&M[i-W-1]&&M[i-W+1]&&M[i+W-1]&&M[i+W+1])Er[i]=1}
@@ -95,7 +96,7 @@ function mjDetect(img){
       if(gt&&gr/gt>0.35)continue;
       pcs[i]={x0:Math.min(A.x0,C.x0),y0:A.y0,x1:Math.max(A.x1,C.x1),y1:ny1,a:A.a+C.a};pcs.splice(j,1);joined=true}}
   for(const c of pcs){const x0=c.x0,y0=c.y0,x1=c.x1,y1=c.y1,a=c.a,w=x1-x0+1,hh=y1-y0+1;
-    if(w<0.095*W||w>0.16*W||hh<0.12*W||hh>0.20*W)continue;const ar=hh/w;if(ar<1.1||ar>1.55)continue;if(a<0.3*w*hh)continue;
+    if(w<0.095*W||w>0.16*W||hh<0.12*W||hh>0.20*W)continue;const ar=hh/w;if(ar<1.1||ar>1.55)continue;if(a<0.15*w*hh)continue;
     // a real tile has a picture in the middle
     const ix=Math.round(w*.2),iy=Math.round(hh*.2),lums=[],px=[];
     for(let y=y0+iy;y<=y1-iy;y+=2)for(let x=x0+ix;x<=x1-ix;x+=2){const o=(y*W+x)*4;px.push(o);lums.push(.299*D[o]+.587*D[o+1]+.114*D[o+2])}
