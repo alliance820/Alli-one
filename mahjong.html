@@ -76,12 +76,25 @@ function mjDetect(img){
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(M[i]&&M[i-1]&&M[i+1]&&M[i-W]&&M[i+W]&&M[i-W-1]&&M[i-W+1]&&M[i+W-1]&&M[i+W+1])Er[i]=1}
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(Er[i]||Er[i-1]||Er[i+1]||Er[i-W]||Er[i+W]||Er[i-W-1]||Er[i-W+1]||Er[i+W-1]||Er[i+W+1])Op[i]=1}
   // pieces
-  const lab=new Int32Array(N),q=new Int32Array(N),out=[];let n=0;
+  const lab=new Int32Array(N),q=new Int32Array(N),out=[],pcs=[];let n=0;
   for(let s=0;s<N;s++){if(!Op[s]||lab[s])continue;n++;let h=0,t=0;q[t++]=s;lab[s]=n;let x0=W,y0=H,x1=0,y1=0,a=0;
     while(h<t){const p=q[h++],px=p%W,py=(p/W)|0;a++;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
       if(px>0&&Op[p-1]&&!lab[p-1]){lab[p-1]=n;q[t++]=p-1}if(px<W-1&&Op[p+1]&&!lab[p+1]){lab[p+1]=n;q[t++]=p+1}
       if(py>0&&Op[p-W]&&!lab[p-W]){lab[p-W]=n;q[t++]=p-W}if(py<H-1&&Op[p+W]&&!lab[p+W]){lab[p+W]=n;q[t++]=p+W}}
     const w=x1-x0+1,hh=y1-y0+1;
+    if(w>=0.095*W&&w<=0.16*W&&hh>=0.03*W&&hh<=0.20*W)pcs.push({x0,y0,x1,y1,a});
+  }
+  // a wide picture (fan, cloud, butterfly) can split a face into a top and a bottom piece: join pieces that line up
+  const isBody=o=>D[o]<45&&D[o+1]>80&&D[o+1]>D[o+2]+35; // the green tile body, seen between two different tiles
+  let joined=true;
+  while(joined){joined=false;
+    for(let i=0;i<pcs.length&&!joined;i++)for(let j=0;j<pcs.length&&!joined;j++){if(i===j)continue;const A=pcs[i],C=pcs[j];if(A.y0>C.y0)continue;
+      const ox=Math.min(A.x1,C.x1)-Math.max(A.x0,C.x0),wmin=Math.min(A.x1-A.x0,C.x1-C.x0),gap=C.y0-A.y1,ny1=Math.max(A.y1,C.y1);
+      if(ox<0.85*wmin||gap>0.05*W||ny1-A.y0>0.165*W)continue;
+      let gr=0,gt=0;for(let y=A.y1+1;y<C.y0;y++)for(let x=Math.max(A.x0,C.x0);x<=Math.min(A.x1,C.x1);x+=2){gt++;if(isBody((y*W+x)*4))gr++}
+      if(gt&&gr/gt>0.35)continue;
+      pcs[i]={x0:Math.min(A.x0,C.x0),y0:A.y0,x1:Math.max(A.x1,C.x1),y1:ny1,a:A.a+C.a};pcs.splice(j,1);joined=true}}
+  for(const c of pcs){const x0=c.x0,y0=c.y0,x1=c.x1,y1=c.y1,a=c.a,w=x1-x0+1,hh=y1-y0+1;
     if(w<0.095*W||w>0.16*W||hh<0.12*W||hh>0.20*W)continue;const ar=hh/w;if(ar<1.1||ar>1.55)continue;if(a<0.3*w*hh)continue;
     // a real tile has a picture in the middle
     const ix=Math.round(w*.2),iy=Math.round(hh*.2),lums=[],px=[];
